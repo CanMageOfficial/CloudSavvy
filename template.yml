@@ -52,8 +52,8 @@ Resources:
     Properties:
       # Commented out code is for manually uploading zip file to S3 bucket
       # CodeUri:
-        # Bucket: !Ref LambdaBucket
-        # Key: CloudSavvy-1.0-SNAPSHOT.zip
+      # Bucket: !Ref LambdaBucket
+      # Key: CloudSavvy-1.0-SNAPSHOT.zip
       CodeUri: build/distributions/CloudSavvy-1.0-SNAPSHOT.zip
       Handler: com.cloudSavvy.execution.LambdaExecutor::handleRequest
       Runtime: java21
@@ -154,7 +154,9 @@ Resources:
       SourceArn: !GetAtt CloudSavvyExecutorFunctionScheduledRule.Arn
 
   # Lambda function logs will be deleted within 60 days
-  CloudSavvyExecutorLogGroup:
+  # Logical ID must follow SAM's <FunctionLogicalId>LogGroup convention
+  # so SAM adopts this LogGroup instead of auto-creating its own (retention-less) one.
+  CloudSavvyExecutorFunctionLogGroup:
     Type: AWS::Logs::LogGroup
     Properties:
       LogGroupName: !Sub "/aws/lambda/${CloudSavvyExecutorFunction}"

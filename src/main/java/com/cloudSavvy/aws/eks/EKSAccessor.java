@@ -1,5 +1,8 @@
 package com.cloudSavvy.aws.eks;
 
+import java.util.Map;
+import java.util.HashMap;
+import java.time.Instant;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.services.eks.EksClient;
@@ -39,6 +42,14 @@ public class EKSAccessor {
         DescribeClusterRequest request = DescribeClusterRequest.builder().name(clusterName).build();
         DescribeClusterResponse clusterResponse = eksClient.describeCluster(request);
         return clusterResponse.cluster();
+    }
+
+    public Map<String, Instant> getStandardSupportEndDates() {
+        Map<String, Instant> endDates = new HashMap<>();
+        eksClient.describeClusterVersionsPaginator(request -> request.includeAll(true)).forEach(page ->
+                page.clusterVersions().forEach(version ->
+                        endDates.put(version.clusterVersion(), version.endOfStandardSupportDate())));
+        return endDates;
     }
 
     public int getNodeGroupsCount(final String clusterName) {

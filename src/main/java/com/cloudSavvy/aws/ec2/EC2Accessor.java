@@ -1,5 +1,8 @@
 package com.cloudSavvy.aws.ec2;
 
+import software.amazon.awssdk.services.ec2.model.ClientVpnEndpoint;
+import software.amazon.awssdk.services.ec2.model.CapacityReservation;
+import software.amazon.awssdk.services.ec2.model.DescribeFastSnapshotRestoreSuccessItem;
 import software.amazon.awssdk.services.ec2.model.Snapshot;
 import software.amazon.awssdk.services.ec2.model.Image;
 import software.amazon.awssdk.services.ec2.model.VpcEndpoint;
@@ -138,6 +141,22 @@ public class EC2Accessor {
                         .filter(endpoint -> endpoint.vpcEndpointType() == VpcEndpointType.INTERFACE)
                         .forEach(endpoints::add));
         return endpoints;
+    }
+
+    public List<DescribeFastSnapshotRestoreSuccessItem> listFastSnapshotRestores() {
+        return ec2Client.describeFastSnapshotRestoresPaginator(request -> { }).fastSnapshotRestores().stream()
+                .collect(Collectors.toList());
+    }
+
+    public List<CapacityReservation> listActiveCapacityReservations() {
+        return ec2Client.describeCapacityReservationsPaginator(request -> request.filters(
+                        filter -> filter.name("state").values("active")))
+                .capacityReservations().stream().collect(Collectors.toList());
+    }
+
+    public List<ClientVpnEndpoint> listClientVpnEndpoints() {
+        return ec2Client.describeClientVpnEndpointsPaginator(request -> { }).clientVpnEndpoints().stream()
+                .collect(Collectors.toList());
     }
 
     public List<VpnConnection> listVpnConnections() {

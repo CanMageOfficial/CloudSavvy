@@ -1,5 +1,15 @@
 package com.cloudSavvy.dagger;
 
+import com.cloudSavvy.aws.dynamodb.DynamoDbProvisionedNotUsedRule;
+import com.cloudSavvy.aws.networkfirewall.NetworkFirewallAccessor;
+import com.cloudSavvy.aws.networkfirewall.NetworkFirewallRule;
+import com.cloudSavvy.aws.ec2.ClientVpnRule;
+import com.cloudSavvy.aws.ec2.CapacityReservationRule;
+import com.cloudSavvy.aws.ec2.FastSnapshotRestoreRule;
+import com.cloudSavvy.aws.opensearch.OpenSearchExtendedSupportRule;
+import com.cloudSavvy.aws.elasticache.ElastiCacheExtendedSupportRule;
+import com.cloudSavvy.aws.eks.EKSExtendedSupportRule;
+import com.cloudSavvy.aws.rds.RdsExtendedSupportRule;
 import com.cloudSavvy.aws.s3.S3OldVersionRule;
 import com.cloudSavvy.aws.ecr.EcrLifecyclePolicyRule;
 import com.cloudSavvy.aws.ec2.EbsSnapshotRule;
@@ -264,9 +274,11 @@ public class AWSAnalyzerModule {
     @Singleton
     @Named(DYNAMODB_RULES)
     public List<AnalyzerRule> provideDynamoDbAnalyzerRules(final DynamoDbAccessor dynamoDbAccessor,
-                                                           final AutoScalingAccessor autoScalingAccessor) {
+                                                           final AutoScalingAccessor autoScalingAccessor,
+                                                           final CloudWatchAccessor cloudWatchAccessor) {
         List<AnalyzerRule> rules = new ArrayList<>();
         rules.add(new DynamoDbTableUsageRule(dynamoDbAccessor, autoScalingAccessor));
+        rules.add(new DynamoDbProvisionedNotUsedRule(dynamoDbAccessor, cloudWatchAccessor));
         return rules;
     }
 
@@ -345,6 +357,7 @@ public class AWSAnalyzerModule {
         rules.add(new DBInstanceRule(rdsAccessor, cloudWatchAccessor));
         rules.add(new DBProxyRule(rdsAccessor, cloudWatchAccessor));
         rules.add(new DbSnapshotRule(rdsAccessor));
+        rules.add(new RdsExtendedSupportRule(rdsAccessor));
         return rules;
     }
 
@@ -402,6 +415,7 @@ public class AWSAnalyzerModule {
         List<AnalyzerRule> rules = new ArrayList<>();
         rules.add(new RedisClusterRule(elastiCacheAccessor, cloudWatchAccessor));
         rules.add(new MemCachedClusterRule(elastiCacheAccessor, cloudWatchAccessor));
+        rules.add(new ElastiCacheExtendedSupportRule(elastiCacheAccessor));
         return rules;
     }
 
@@ -548,6 +562,7 @@ public class AWSAnalyzerModule {
     public List<AnalyzerRule> provideEKSAnalyzerRules(EKSAccessor eksAccessor) {
         List<AnalyzerRule> rules = new ArrayList<>();
         rules.add(new EKSClusterUsageRule(eksAccessor));
+        rules.add(new EKSExtendedSupportRule(eksAccessor));
         return rules;
     }
 
@@ -616,6 +631,8 @@ public class AWSAnalyzerModule {
         rules.add(new VolumeRule(ec2Accessor));
         rules.add(new EbsSnapshotRule(ec2Accessor));
         rules.add(new UnusedImageRule(ec2Accessor));
+        rules.add(new FastSnapshotRestoreRule(ec2Accessor));
+        rules.add(new CapacityReservationRule(ec2Accessor));
         return rules;
     }
 
@@ -652,13 +669,16 @@ public class AWSAnalyzerModule {
     @Singleton
     @Named(VPC_RULES)
     public List<AnalyzerRule> provideVPCAnalyzerRules(final EC2Accessor ec2Accessor,
-                                                      final CloudWatchAccessor cloudWatchAccessor) {
+                                                      final CloudWatchAccessor cloudWatchAccessor,
+                                                      final NetworkFirewallAccessor networkFirewallAccessor) {
         List<AnalyzerRule> rules = new ArrayList<>();
         rules.add(new ElasticIpAddressRule(ec2Accessor));
         rules.add(new NatGatewayRule(ec2Accessor, cloudWatchAccessor));
         rules.add(new VpcEndpointRule(ec2Accessor, cloudWatchAccessor));
         rules.add(new VpnConnectionRule(ec2Accessor, cloudWatchAccessor));
         rules.add(new TransitGatewayAttachmentRule(ec2Accessor, cloudWatchAccessor));
+        rules.add(new ClientVpnRule(ec2Accessor, cloudWatchAccessor));
+        rules.add(new NetworkFirewallRule(networkFirewallAccessor, cloudWatchAccessor));
         return rules;
     }
 
@@ -852,6 +872,7 @@ public class AWSAnalyzerModule {
         List<AnalyzerRule> rules = new ArrayList<>();
         rules.add(new OpenSearchDomainRule(openSearchAccessor, cloudWatchAccessor));
         rules.add(new OpenSearchCollectionRule(openSearchAccessor, cloudWatchAccessor));
+        rules.add(new OpenSearchExtendedSupportRule(openSearchAccessor));
         return rules;
     }
 

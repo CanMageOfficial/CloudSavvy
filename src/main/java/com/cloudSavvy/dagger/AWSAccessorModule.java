@@ -1,5 +1,7 @@
 package com.cloudSavvy.dagger;
 
+import software.amazon.awssdk.services.networkfirewall.NetworkFirewallClient;
+import com.cloudSavvy.aws.networkfirewall.NetworkFirewallAccessor;
 import com.cloudSavvy.aws.opensearch.OpenSearchAccessor;
 import com.cloudSavvy.aws.kms.KmsAccessor;
 import com.cloudSavvy.aws.msk.MskAccessor;
@@ -351,5 +353,11 @@ public class AWSAccessorModule {
     @Singleton
     public DmsAccessor provideDmsAccessor(final DatabaseMigrationClient databaseMigrationClient) {
         return new DmsAccessor(databaseMigrationClient);
+    }
+
+    @Provides
+    @Singleton
+    public NetworkFirewallAccessor provideNetworkFirewallAccessor(final NetworkFirewallClient client) {
+        return new NetworkFirewallAccessor(client);
     }
 }

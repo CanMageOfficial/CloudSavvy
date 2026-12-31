@@ -1,5 +1,8 @@
 package com.cloudSavvy.aws.rds;
 
+import java.util.Map;
+import java.util.HashMap;
+import java.time.Instant;
 import software.amazon.awssdk.services.rds.model.DBSnapshot;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -104,6 +107,16 @@ public class RDSAccessor {
             }
         }
         return snapshots;
+    }
+
+    public Map<String, Instant> getStandardSupportEndDates(String engine) {
+        Map<String, Instant> endDates = new HashMap<>();
+        rdsClient.describeDBMajorEngineVersionsPaginator(request -> request.engine(engine)).forEach(page ->
+                page.dbMajorEngineVersions().forEach(version -> version.supportedEngineLifecycles().stream()
+                        .filter(lifecycle -> lifecycle.lifecycleSupportNameAsString().endsWith("standard-support"))
+                        .forEach(lifecycle -> endDates.put(version.majorEngineVersion(),
+                                lifecycle.lifecycleSupportEndDate()))));
+        return endDates;
     }
 
     public List<DBSnapshot> listManualDBSnapshots() {

@@ -120,7 +120,17 @@ public enum IssueCode {
     STEP_FUNCTIONS_STATE_MACHINE_HAS_FAILURES("Step Functions State Machine Has Execution Failures", IssueSeverity.HIGH),
     EBS_VOLUME_GP2_CAN_MIGRATE_TO_GP3("EBS Volume Is Using GP2, Consider Migrating To GP3", IssueSeverity.LOW),
     SAGEMAKER_STUDIO_APP_RUNNING_IDLE("SageMaker Studio App Is Running But Not Used", IssueSeverity.HIGH),
-    BEDROCK_PROVISIONED_THROUGHPUT_NOT_USED("Bedrock Provisioned Throughput Is Not Used", IssueSeverity.HIGH);
+    BEDROCK_PROVISIONED_THROUGHPUT_NOT_USED("Bedrock Provisioned Throughput Is Not Used", IssueSeverity.HIGH),
+    RDS_DB_INSTANCE_ON_EXTENDED_SUPPORT("RDS Database Is On Or Near Paid Extended Support", IssueSeverity.HIGH),
+    RDS_DB_CLUSTER_ON_EXTENDED_SUPPORT("Aurora Or RDS Cluster Is On Or Near Paid Extended Support", IssueSeverity.HIGH),
+    EKS_CLUSTER_ON_EXTENDED_SUPPORT("EKS Cluster Is On Or Near Paid Extended Support", IssueSeverity.HIGH),
+    ELASTICACHE_REDIS_ON_EXTENDED_SUPPORT("ElastiCache Redis Is On Or Near Paid Extended Support", IssueSeverity.HIGH),
+    OPENSEARCH_DOMAIN_ON_EXTENDED_SUPPORT("OpenSearch Domain Is On Or Near Paid Extended Support", IssueSeverity.HIGH),
+    EBS_FAST_SNAPSHOT_RESTORE_ENABLED("Fast Snapshot Restore Is Left On", IssueSeverity.HIGH),
+    EC2_CAPACITY_RESERVATION_NOT_USED("Capacity Reservation Is Not Fully Used", IssueSeverity.HIGH),
+    CLIENT_VPN_ENDPOINT_NOT_USED("Client VPN Endpoint Is Not Used", IssueSeverity.MEDIUM),
+    NETWORK_FIREWALL_NOT_USED("Network Firewall Is Not Used", IssueSeverity.HIGH),
+    TABLE_PROVISIONED_CAPACITY_NOT_USED("DynamoDB Provisioned Capacity Is Not Used", IssueSeverity.MEDIUM);
 
     private final String text;
     @Getter

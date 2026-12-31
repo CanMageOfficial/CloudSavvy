@@ -42,6 +42,7 @@ dependencies {
     implementation 'software.amazon.awssdk:kms'
     implementation 'software.amazon.awssdk:kafka'
     implementation 'software.amazon.awssdk:mq'
+    implementation 'software.amazon.awssdk:networkfirewall'
     implementation 'software.amazon.awssdk:emr'
     implementation 'software.amazon.awssdk:databasemigration'
     implementation 'software.amazon.awssdk:kinesis'

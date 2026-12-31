@@ -43,6 +43,12 @@ public class ElastiCacheAccessor {
         return cacheClusters;
     }
 
+    public List<CacheCluster> listAllCacheClusters() {
+        List<CacheCluster> cacheClusters = new ArrayList<>();
+        elastiCacheClient.describeCacheClustersPaginator().forEach(page -> cacheClusters.addAll(page.cacheClusters()));
+        return cacheClusters;
+    }
+
     public List<ReplicationGroup> listRedisReplicationGroups() {
         DescribeReplicationGroupsIterable replicationGroupsIterable = elastiCacheClient.describeReplicationGroupsPaginator();
         List<ReplicationGroup> replicationGroups = new ArrayList<>();

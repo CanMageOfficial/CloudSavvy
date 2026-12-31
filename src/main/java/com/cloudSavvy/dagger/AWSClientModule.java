@@ -1,5 +1,6 @@
 package com.cloudSavvy.dagger;
 
+import software.amazon.awssdk.services.networkfirewall.NetworkFirewallClient;
 import software.amazon.awssdk.core.retry.RetryMode;
 import software.amazon.awssdk.services.opensearch.OpenSearchClient;
 import software.amazon.awssdk.services.opensearchserverless.OpenSearchServerlessClient;
@@ -522,6 +523,16 @@ public class AWSClientModule {
     public DatabaseMigrationClient provideDatabaseMigrationClient(final AwsCredentialsProvider credentialsProvider,
                                                                   final Region region) {
         return DatabaseMigrationClient.builder()
+                .credentialsProvider(credentialsProvider)
+                .region(region)
+                .build();
+    }
+
+    @Provides
+    @Singleton
+    public NetworkFirewallClient provideNetworkFirewallClient(final AwsCredentialsProvider credentialsProvider,
+                                                              final Region region) {
+        return NetworkFirewallClient.builder()
                 .credentialsProvider(credentialsProvider)
                 .region(region)
                 .build();

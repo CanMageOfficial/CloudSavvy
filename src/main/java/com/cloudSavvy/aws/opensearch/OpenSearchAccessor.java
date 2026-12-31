@@ -21,6 +21,10 @@ public class OpenSearchAccessor {
                 .map(domain -> domain.domainName()).collect(Collectors.toList());
     }
 
+    public String getEngineVersion(String domainName) {
+        return client.describeDomain(request -> request.domainName(domainName)).domainStatus().engineVersion();
+    }
+
     public List<CollectionDetail> listCollections() {
         List<String> ids = new ArrayList<>();
         try {

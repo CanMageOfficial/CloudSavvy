@@ -18,8 +18,9 @@ public class SNSReportProcessor implements ReportProcessor {
     @Override
     public ProcessReportResult processReport(final @NonNull ProcessReportInput input) {
         String snsTopicArn = EnvironmentUtils.getNotificationTopicArn();
-        if (snsTopicArn == null) {
-            log.error("No {} is set in environment variables.", EnvironmentUtils.NOTIFICATION_TOPIC_ARN);
+        // Empty when the stack is deployed without an SNS topic, which is not an error
+        if (snsTopicArn == null || snsTopicArn.isEmpty()) {
+            log.debug("No SNS topic is configured, so no notification is sent.");
             return ProcessReportResult.builder().build();
         }
 

@@ -130,7 +130,13 @@ public enum IssueCode {
     EC2_CAPACITY_RESERVATION_NOT_USED("Capacity Reservation Is Not Fully Used", IssueSeverity.HIGH),
     CLIENT_VPN_ENDPOINT_NOT_USED("Client VPN Endpoint Is Not Used", IssueSeverity.MEDIUM),
     NETWORK_FIREWALL_NOT_USED("Network Firewall Is Not Used", IssueSeverity.HIGH),
-    TABLE_PROVISIONED_CAPACITY_NOT_USED("DynamoDB Provisioned Capacity Is Not Used", IssueSeverity.MEDIUM);
+    TABLE_PROVISIONED_CAPACITY_NOT_USED("DynamoDB Provisioned Capacity Is Not Used", IssueSeverity.MEDIUM),
+    GLOBAL_ACCELERATOR_NOT_USED("Global Accelerator Is Not Used", IssueSeverity.MEDIUM),
+    WAF_WEB_ACL_NOT_USED("WAF Web ACL Is Not Attached To Anything", IssueSeverity.MEDIUM),
+    CLOUDTRAIL_HAS_DUPLICATE_TRAIL("CloudTrail Records Management Events More Than Once", IssueSeverity.MEDIUM),
+    ROUTE53_HOSTED_ZONE_EMPTY("Route 53 Hosted Zone Has No Records", IssueSeverity.LOW),
+    CLOUDWATCH_ALARM_HAS_NO_DATA("CloudWatch Alarm Has Had No Data For A Month", IssueSeverity.LOW),
+    CLOUDWATCH_DASHBOARD_BILLED("CloudWatch Dashboard Beyond The Free Three", IssueSeverity.LOW);
 
     private final String text;
     @Getter

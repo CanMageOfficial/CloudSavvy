@@ -1,5 +1,9 @@
 package com.cloudSavvy.aws.cloudwatch;
 
+import software.amazon.awssdk.services.cloudwatch.model.DashboardEntry;
+import software.amazon.awssdk.services.cloudwatch.model.DimensionFilter;
+import software.amazon.awssdk.services.cloudwatch.model.StateValue;
+import software.amazon.awssdk.services.cloudwatch.model.MetricAlarm;
 import com.cloudSavvy.aws.metric.AWSMetric;
 import com.cloudSavvy.aws.metric.MetricConstants;
 import com.cloudSavvy.aws.metric.MetricDimensionBuilder;
@@ -280,5 +284,29 @@ public class CloudWatchAccessor {
             values.addAll(result.values());
         }
         return values;
+    }
+
+    public List<MetricAlarm> listAlarmsWithoutData() {
+        List<MetricAlarm> alarms = new ArrayList<>();
+        cloudWatchClient.describeAlarmsPaginator(request -> request.stateValue(StateValue.INSUFFICIENT_DATA))
+                .forEach(page -> alarms.addAll(page.metricAlarms()));
+        return alarms;
+    }
+
+    // Lists only metrics that have had data in the last two weeks
+    public boolean hasRecentData(MetricAlarm alarm) {
+        return !cloudWatchClient.listMetrics(request -> request.namespace(alarm.namespace())
+                .metricName(alarm.metricName())
+                .dimensions(alarm.dimensions().stream()
+                        .map(dimension -> DimensionFilter.builder()
+                                .name(dimension.name()).value(dimension.value()).build())
+                        .collect(java.util.stream.Collectors.toList()))).metrics().isEmpty();
+    }
+
+    public List<DashboardEntry> listDashboards() {
+        List<DashboardEntry> dashboards = new ArrayList<>();
+        cloudWatchClient.listDashboardsPaginator(request -> { })
+                .forEach(page -> dashboards.addAll(page.dashboardEntries()));
+        return dashboards;
     }
 }

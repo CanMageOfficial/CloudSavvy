@@ -39,6 +39,10 @@ public enum AWSService {
     MSK("Amazon MSK"),
     MQ("Amazon MQ"),
     EMR("Amazon EMR"),
+    GLOBAL_ACCELERATOR("AWS Global Accelerator"),
+    WAF("AWS WAF"),
+    CLOUDTRAIL("AWS CloudTrail"),
+    ROUTE_53("Amazon Route 53"),
     DMS("AWS DMS");
 
     private final String text;

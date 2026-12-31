@@ -1,5 +1,16 @@
 package com.cloudSavvy.dagger;
 
+import software.amazon.awssdk.regions.Region;
+import com.cloudSavvy.aws.route53.HostedZoneRule;
+import com.cloudSavvy.aws.route53.Route53Accessor;
+import com.cloudSavvy.aws.cloudtrail.DuplicateTrailRule;
+import com.cloudSavvy.aws.cloudtrail.CloudTrailAccessor;
+import com.cloudSavvy.aws.waf.WebAclRule;
+import com.cloudSavvy.aws.waf.WafAccessor;
+import com.cloudSavvy.aws.globalaccelerator.GlobalAcceleratorRule;
+import com.cloudSavvy.aws.globalaccelerator.GlobalAcceleratorAccessor;
+import com.cloudSavvy.aws.cloudwatch.CloudWatchDashboardRule;
+import com.cloudSavvy.aws.cloudwatch.CloudWatchAlarmRule;
 import com.cloudSavvy.aws.dynamodb.DynamoDbProvisionedNotUsedRule;
 import com.cloudSavvy.aws.networkfirewall.NetworkFirewallAccessor;
 import com.cloudSavvy.aws.networkfirewall.NetworkFirewallRule;
@@ -332,10 +343,13 @@ public class AWSAnalyzerModule {
     @Named(CLOUDWATCH_RULES)
     public List<AnalyzerRule> provideCloudWatchAnalyzerRules(final CloudWatchLogAccessor logAccessor,
                                                              final CloudWatchAccessor cloudWatchAccessor,
-                                                             final RunContext runContext) {
+                                                             final RunContext runContext,
+                                                             final Region region) {
         List<AnalyzerRule> rules = new ArrayList<>();
         rules.add(new CloudWatchLogGroupRule(logAccessor));
         rules.add(new CloudWatchBillingRule(cloudWatchAccessor, runContext));
+        rules.add(new CloudWatchAlarmRule(cloudWatchAccessor));
+        rules.add(new CloudWatchDashboardRule(cloudWatchAccessor, region));
         return rules;
     }
 
@@ -967,5 +981,35 @@ public class AWSAnalyzerModule {
     public AWSAnalyzer provideDMSAnalyzer(final @Named("DMS_RULES") List<AnalyzerRule> rules,
                                            final RunContext runContext) {
         return new AWSAnalyzer(rules, runContext, AWSService.DMS);
+    }
+
+    @Provides
+    @Singleton
+    @IntoSet
+    public AWSAnalyzer provideGlobalAcceleratorAnalyzer(final RunContext runContext, final GlobalAcceleratorAccessor accessor,
+                                                      final CloudWatchAccessor cloudWatchAccessor) {
+        return new AWSAnalyzer(List.of(new GlobalAcceleratorRule(accessor, cloudWatchAccessor)), runContext, AWSService.GLOBAL_ACCELERATOR);
+    }
+
+    @Provides
+    @Singleton
+    @IntoSet
+    public AWSAnalyzer provideWafAnalyzer(final RunContext runContext, final WafAccessor accessor, final Region region) {
+        return new AWSAnalyzer(List.of(new WebAclRule(accessor, region)), runContext, AWSService.WAF);
+    }
+
+    @Provides
+    @Singleton
+    @IntoSet
+    public AWSAnalyzer provideCloudTrailAnalyzer(final RunContext runContext, final CloudTrailAccessor accessor,
+                                              final Region region) {
+        return new AWSAnalyzer(List.of(new DuplicateTrailRule(accessor, region)), runContext, AWSService.CLOUDTRAIL);
+    }
+
+    @Provides
+    @Singleton
+    @IntoSet
+    public AWSAnalyzer provideRoute53Analyzer(final RunContext runContext, final Route53Accessor accessor) {
+        return new AWSAnalyzer(List.of(new HostedZoneRule(accessor)), runContext, AWSService.ROUTE_53);
     }
 }

@@ -14,7 +14,9 @@ public class ServiceAvailability {
 
     // If service does not exist in AVAILABLE_REGIONS, it means it is available in all regions
     public static final ImmutableMap<AWSService, Set<Region>> AVAILABLE_REGIONS = ImmutableMap.<AWSService, Set<Region>>builder()
-            .put(AWSService.CloudFront, new HashSet<>(Collections.singletonList(Region.US_EAST_1))).build();
+            .put(AWSService.CloudFront, new HashSet<>(Collections.singletonList(Region.US_EAST_1)))
+            .put(AWSService.ROUTE_53, new HashSet<>(Collections.singletonList(Region.US_EAST_1)))
+            .put(AWSService.GLOBAL_ACCELERATOR, new HashSet<>(Collections.singletonList(Region.US_WEST_2))).build();
 
     private static final ImmutableMap<AWSService, Set<Region>> UNAVAILABLE_REGIONS = ImmutableMap.<AWSService, Set<Region>>builder()
             .put(AWSService.AppStream_2, new HashSet<>(Arrays.asList(Region.US_WEST_1, Region.AP_NORTHEAST_3,

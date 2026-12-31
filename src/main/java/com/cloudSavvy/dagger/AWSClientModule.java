@@ -1,5 +1,8 @@
 package com.cloudSavvy.dagger;
 
+import software.amazon.awssdk.services.route53.Route53Client;
+import software.amazon.awssdk.services.wafv2.Wafv2Client;
+import software.amazon.awssdk.services.globalaccelerator.GlobalAcceleratorClient;
 import software.amazon.awssdk.services.networkfirewall.NetworkFirewallClient;
 import software.amazon.awssdk.core.retry.RetryMode;
 import software.amazon.awssdk.services.opensearch.OpenSearchClient;
@@ -535,6 +538,33 @@ public class AWSClientModule {
         return NetworkFirewallClient.builder()
                 .credentialsProvider(credentialsProvider)
                 .region(region)
+                .build();
+    }
+
+    @Provides
+    @Singleton
+    public GlobalAcceleratorClient provideGlobalAcceleratorClient(final AwsCredentialsProvider credentialsProvider, final Region region) {
+        return GlobalAcceleratorClient.builder()
+                .credentialsProvider(credentialsProvider)
+                .region(region)
+                .build();
+    }
+
+    @Provides
+    @Singleton
+    public Wafv2Client provideWafv2Client(final AwsCredentialsProvider credentialsProvider, final Region region) {
+        return Wafv2Client.builder()
+                .credentialsProvider(credentialsProvider)
+                .region(region)
+                .build();
+    }
+
+    @Provides
+    @Singleton
+    public Route53Client provideRoute53Client(final AwsCredentialsProvider credentialsProvider) {
+        return Route53Client.builder()
+                .credentialsProvider(credentialsProvider)
+                .region(Region.AWS_GLOBAL)
                 .build();
     }
 }

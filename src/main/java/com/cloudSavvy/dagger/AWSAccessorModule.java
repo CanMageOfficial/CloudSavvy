@@ -1,5 +1,15 @@
 package com.cloudSavvy.dagger;
 
+import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.route53.Route53Client;
+import software.amazon.awssdk.services.cloudtrail.CloudTrailClient;
+import software.amazon.awssdk.services.wafv2.Wafv2Client;
+import software.amazon.awssdk.services.globalaccelerator.GlobalAcceleratorClient;
+import com.cloudSavvy.aws.route53.Route53Accessor;
+import com.cloudSavvy.aws.cloudtrail.CloudTrailAccessor;
+import com.cloudSavvy.aws.waf.WafAccessor;
+import com.cloudSavvy.aws.globalaccelerator.GlobalAcceleratorAccessor;
 import software.amazon.awssdk.services.networkfirewall.NetworkFirewallClient;
 import com.cloudSavvy.aws.networkfirewall.NetworkFirewallAccessor;
 import com.cloudSavvy.aws.opensearch.OpenSearchAccessor;
@@ -359,5 +369,31 @@ public class AWSAccessorModule {
     @Singleton
     public NetworkFirewallAccessor provideNetworkFirewallAccessor(final NetworkFirewallClient client) {
         return new NetworkFirewallAccessor(client);
+    }
+
+    @Provides
+    @Singleton
+    public GlobalAcceleratorAccessor provideGlobalAcceleratorAccessor(final GlobalAcceleratorClient client) {
+        return new GlobalAcceleratorAccessor(client);
+    }
+
+    @Provides
+    @Singleton
+    public WafAccessor provideWafAccessor(final Wafv2Client client, final CloudFrontClient cloudFrontClient) {
+        return new WafAccessor(client, cloudFrontClient);
+    }
+
+    @Provides
+    @Singleton
+    public CloudTrailAccessor provideCloudTrailAccessor(final AwsCredentialsProvider credentialsProvider,
+                                                        final Region region) {
+        return new CloudTrailAccessor(home -> CloudTrailClient.builder()
+                .credentialsProvider(credentialsProvider).region(home).build(), region);
+    }
+
+    @Provides
+    @Singleton
+    public Route53Accessor provideRoute53Accessor(final Route53Client client) {
+        return new Route53Accessor(client);
     }
 }

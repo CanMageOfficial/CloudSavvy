@@ -5,8 +5,14 @@
     * [Running From Command line With Specific Region](#running-from-command-line-with-specific-region)
     * [Running From Command line With AWS Profile](#running-from-command-line-with-aws-profile)
   * [Deploying to AWS](#deploying-to-aws)
-    * [Deploying to Personal AWS Account](#deploying-to-personal-aws-account)
-    * [Deploying to Multiple Environments](#deploying-to-multiple-environments)
+    * [Before you start](#before-you-start)
+    * [What gets installed](#what-gets-installed)
+    * [Deploy](#deploy)
+    * [After the first deployment](#after-the-first-deployment)
+    * [Several environments](#several-environments)
+    * [What it costs](#what-it-costs)
+    * [Remove it](#remove-it)
+    * [Problems](#problems)
   * [Sample Report](#sample-report)
   * [Development](#development)
     * [Setting Up Development Environment](#setting-up-development-environment)
@@ -38,44 +44,71 @@ created at Results folder. IntelliJ IDEA Community Edition is used for developme
 AWS_PROFILE=`Profile Name` ./gradlew run
 
 ## Deploying to AWS
-### Deploying to Personal AWS Account
-1. Install AWS CLI: https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html
-2. Setup AWS CLI: https://docs.aws.amazon.com/cli/latest/userguide/getting-started-quickstart.html
-3. Set region - optional
-   `export AWS_REGION=us-east-1`
-4. Run 1-create-bucket.sh script
-   `bash 1-create-bucket.sh`
-5. Run 2-deploy.sh script
-   `bash 2-deploy.sh`
 
-CloudSavvyExecutorFunction lambda function will be deployed to your default region
-CloudSavvyExecutorFunction will be scheduled to run daily
+AI agents: follow [AGENTS.md](AGENTS.md), which has the same steps without questions.
 
-### Deploying to Multiple Environments
-Environment-specific configuration is stored in `.env.<name>` files (e.g. `.env.dev`, `.env.prod`).
-These files are gitignored and never committed. See `.env.example` for the required variables.
+### Before you start
+- An AWS account, and credentials allowed to create CloudFormation stacks, IAM roles, Lambda functions,
+  S3 buckets, EventBridge rules and SES identities (an administrator is simplest)
+- [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) version 2, [set up](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-quickstart.html)
+- JDK 21 or newer (`java -version`)
+- An email address whose inbox you can open
 
-**First-time setup for an environment:**
+### What gets installed
+A CloudFormation stack named `cloudsavvy`: a Lambda function that runs every day at 23:00 UTC, an S3 bucket
+for its reports (kept 60 days), an SES email identity for your address and, optionally, an SNS topic.
+
+**Access:** the function's role has AWS's `ReadOnlyAccess` policy. That reaches the data in your account,
+not only its settings. It can write only to its own report bucket, send email, and publish to its topic.
+
+One deployment per account is enough: it scans every region.
+
+### Deploy
 ```bash
-bash 1-create-bucket.sh dev        # creates the S3 bucket and writes .env.dev
-# open .env.dev and set EMAIL_ADDRESS
-bash 2-deploy.sh dev
+bash 1-create-bucket.sh prod     # asks for profile, region and email, and writes .env.prod
+bash 2-deploy.sh prod
 ```
 
-**Subsequent deploys:**
+### After the first deployment
+1. **Verify your email address.** AWS sends a message with a link. No report arrives until you click it.
+2. Run it once, rather than waiting until 23:00 UTC:
+   ```bash
+   aws lambda invoke --function-name CloudSavvyExecutorFunction --invocation-type Event --region us-east-1 /dev/stdout
+   ```
+   Use the region and profile you deployed with. A run takes several minutes; the report arrives by email
+   (check the spam folder) and is stored in the `cloudsavvy-<account id>-<region>` bucket.
+3. Optional: for the cost spike check, turn on
+   [billing alerts](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/monitor_estimated_charges_with_cloudwatch.html)
+   in your billing preferences.
+
+### Several environments
+Each environment (account or region) has its own `.env.<name>` file and its own deployment bucket.
+The files are gitignored. See [.env.example](.env.example).
+
 ```bash
 bash 2-deploy.sh dev
 bash 2-deploy.sh prod
 ```
 
-Each `.env.<name>` file contains:
+### What it costs
+CloudSavvy is free. AWS bills what it uses: mainly CloudWatch metric requests, and small amounts for S3,
+logs, tracing and email. The Lambda time of one daily run normally fits in the free tier. We have not
+measured the total precisely; it grows with the number of resources in the account.
+
+### Remove it
+```bash
+aws s3 rm s3://cloudsavvy-<account id>-<region> --recursive
+aws cloudformation delete-stack --stack-name cloudsavvy --region <region>
+aws s3 rb s3://<BUCKET_NAME from .env file> --force
 ```
-BUCKET_NAME=lambda-artifacts-...
-AWS_PROFILE=my-aws-profile
-AWS_REGION=us-east-1
-EMAIL_ADDRESS=you@example.com
-CREATE_SNS_TOPIC=false        # set to true to create an SNS notification topic
-```
+
+### Problems
+| Symptom | Cause |
+|---|---|
+| No email | The address is not verified yet, or the message is in spam |
+| Stack fails on `NotificationEmail` | The address is already an SES identity in that region; use another address or region, or remove that identity if nothing else uses it |
+| Stack fails on an existing function or bucket | CloudSavvy is already deployed in this account |
+| `Email sent` is missing from the logs | See the errors in the log group `/aws/lambda/CloudSavvyExecutorFunction` |
 
 ## Sample Report
 

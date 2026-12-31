@@ -1,5 +1,7 @@
 package com.cloudSavvy.dagger;
 
+import com.cloudSavvy.aws.s3.S3OldVersionRule;
+import com.cloudSavvy.aws.ecr.EcrLifecyclePolicyRule;
 import com.cloudSavvy.aws.ec2.EbsSnapshotRule;
 import com.cloudSavvy.aws.ec2.UnusedImageRule;
 import com.cloudSavvy.aws.ec2.VpcEndpointRule;
@@ -246,6 +248,7 @@ public class AWSAnalyzerModule {
         rules.add(new S3BucketMonitoringRule(s3Accessor));
         rules.add(new S3BucketRetentionRule(s3Accessor));
         rules.add(new S3IncompleteUploadRule(s3Accessor));
+        rules.add(new S3OldVersionRule(s3Accessor));
         return rules;
     }
 
@@ -768,6 +771,7 @@ public class AWSAnalyzerModule {
     public List<AnalyzerRule> provideEcrAnalyzerRules(final EcrAccessor ecrAccessor) {
         List<AnalyzerRule> rules = new ArrayList<>();
         rules.add(new EcrRepositoryRule(ecrAccessor));
+        rules.add(new EcrLifecyclePolicyRule(ecrAccessor));
         return rules;
     }
 

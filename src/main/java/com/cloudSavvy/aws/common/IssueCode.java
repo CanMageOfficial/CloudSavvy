@@ -71,6 +71,8 @@ public enum IssueCode {
     MQ_BROKER_NOT_USED("Amazon MQ Broker Is Not Used", IssueSeverity.MEDIUM),
     EMR_CLUSTER_IDLE("EMR Cluster Is Idle", IssueSeverity.HIGH),
     DMS_REPLICATION_INSTANCE_IDLE("DMS Replication Instance Is Idle", IssueSeverity.MEDIUM),
+    S3_BUCKET_KEEPS_OLD_VERSIONS("S3 Bucket Never Deletes Old Versions", IssueSeverity.LOW),
+    ECR_REPOSITORY_HAS_NO_LIFECYCLE_POLICY("ECR Repository Has No Lifecycle Policy", IssueSeverity.LOW),
     GLUE_INTERACTIVE_SESSION_LEFT_OPEN("Glue Interactive Session Is Left Open", IssueSeverity.HIGH),
     LIGHTSAIL_INSTANCE_HAS_LOW_USAGE("Lightsail Instance Has Low Usage"),
     LOAD_BALANCER_STATE_IS_ACTIVE_IMPAIRED("Load Balancer Is In Active Impaired State", IssueSeverity.HIGH),

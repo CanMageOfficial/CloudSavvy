@@ -1,5 +1,6 @@
 package com.cloudSavvy.aws.ecr;
 
+import software.amazon.awssdk.services.ecr.model.LifecyclePolicyNotFoundException;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.services.ecr.EcrClient;
@@ -35,5 +36,21 @@ public class EcrAccessor {
                 .repositoryName(repositoryName)
                 .maxResults(1)
                 .build()).imageDetails();
+    }
+
+    public boolean hasLifecyclePolicy(String repositoryName) {
+        try {
+            ecrClient.getLifecyclePolicy(request -> request.repositoryName(repositoryName));
+            return true;
+        } catch (LifecyclePolicyNotFoundException e) {
+            return false;
+        }
+    }
+
+    public List<ImageDetail> listAllImages(String repositoryName) {
+        List<ImageDetail> images = new ArrayList<>();
+        ecrClient.describeImagesPaginator(request -> request.repositoryName(repositoryName))
+                .forEach(page -> images.addAll(page.imageDetails()));
+        return images;
     }
 }

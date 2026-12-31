@@ -1,5 +1,6 @@
 package com.cloudSavvy.aws.s3;
 
+import software.amazon.awssdk.services.s3.model.ExpirationStatus;
 import software.amazon.awssdk.services.s3.model.MultipartUpload;
 import com.cloudSavvy.aws.common.ResourceAge;
 import com.cloudSavvy.utils.TimeUtils;
@@ -129,5 +130,23 @@ public class S3Accessor {
 
     public List<MultipartUpload> listMultipartUploads(String bucketName) {
         return s3Client.listMultipartUploads(request -> request.bucket(bucketName)).uploads();
+    }
+
+    // Old versions also stay in a bucket whose versioning was suspended later
+    public boolean isVersioned(String bucketName) {
+        return s3Client.getBucketVersioning(request -> request.bucket(bucketName)).status() != null;
+    }
+
+    public boolean expiresOldVersions(String bucketName) {
+        try {
+            return s3Client.getBucketLifecycleConfiguration(request -> request.bucket(bucketName)).rules().stream()
+                    .anyMatch(rule -> rule.status() == ExpirationStatus.ENABLED
+                            && rule.noncurrentVersionExpiration() != null);
+        } catch (S3Exception e) {
+            if (e.statusCode() != 404) {
+                throw e;
+            }
+            return false;
+        }
     }
 }

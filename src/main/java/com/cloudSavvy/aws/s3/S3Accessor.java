@@ -137,6 +137,13 @@ public class S3Accessor {
         return s3Client.getBucketVersioning(request -> request.bucket(bucketName)).status() != null;
     }
 
+    // Looks at the first 10,000 versions, so that a large bucket without old ones does not take up the whole run
+    public boolean hasOldVersions(String bucketName) {
+        return s3Client.listObjectVersionsPaginator(request -> request.bucket(bucketName)).stream()
+                .limit(10)
+                .anyMatch(page -> page.versions().stream().anyMatch(version -> !version.isLatest()));
+    }
+
     public boolean expiresOldVersions(String bucketName) {
         try {
             return s3Client.getBucketLifecycleConfiguration(request -> request.bucket(bucketName)).rules().stream()

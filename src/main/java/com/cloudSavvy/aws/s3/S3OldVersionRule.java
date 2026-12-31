@@ -30,7 +30,8 @@ public class S3OldVersionRule implements AnalyzerRule {
         }
 
         buckets.parallelStream()
-                .filter(bucket -> s3Accessor.isVersioned(bucket) && !s3Accessor.expiresOldVersions(bucket))
+                .filter(bucket -> s3Accessor.isVersioned(bucket) && !s3Accessor.expiresOldVersions(bucket)
+                        && s3Accessor.hasOldVersions(bucket))
                 .forEach(bucket -> ruleResult.addIssueData(new IssueData(entityType, bucket,
                         IssueCode.S3_BUCKET_KEEPS_OLD_VERSIONS)));
 

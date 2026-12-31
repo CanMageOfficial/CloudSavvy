@@ -9,7 +9,9 @@ public class CdkUtils {
             "BucketNotificationsHandler",
             "CustomCDKBucketDeployment",
             "CustomS3AutoDeleteObjects",
-            "LogRetention"
+            "LogRetention",
+            // AwsCustomResource helper: AWS + its fixed provider UUID, cut short here as long names are truncated
+            "AWS679f53fac"
     );
 
     public static boolean isCdkInternalLambda(String functionName) {

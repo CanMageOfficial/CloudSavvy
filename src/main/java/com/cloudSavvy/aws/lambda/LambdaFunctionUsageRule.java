@@ -48,9 +48,10 @@ public class LambdaFunctionUsageRule implements AnalyzerRule {
             .add(Runtime.PYTHON3_8).add(Runtime.PYTHON3_9).add(Runtime.PYTHON3_10).add(Runtime.PYTHON3_11)
             .add(Runtime.PYTHON3_12).add(Runtime.PYTHON3_13).add(Runtime.PYTHON3_14).build();
 
-    private static final ImmutableSet<Runtime> NODEJS_RUNTIMES = ImmutableSet.<Runtime>builder()
-            .add(Runtime.NODEJS12_X).add(Runtime.NODEJS14_X).add(Runtime.NODEJS16_X)
-            .add(Runtime.NODEJS18_X).add(Runtime.NODEJS20_X).add(Runtime.NODEJS22_X).add(Runtime.NODEJS24_X).build();
+    // These runtimes ship AWS SDK v2, which needs the variable to keep connections alive. Node.js 18 and later
+    // ship SDK v3, which does that by default.
+    private static final ImmutableSet<Runtime> NODEJS_SDK_V2_RUNTIMES = ImmutableSet.<Runtime>builder()
+            .add(Runtime.NODEJS12_X).add(Runtime.NODEJS14_X).add(Runtime.NODEJS16_X).build();
 
     private static final ImmutableSet<Runtime> DEPRECATED_RUNTIMES = ImmutableSet.<Runtime>builder()
             .add(Runtime.NODEJS12_X).add(Runtime.NODEJS14_X).add(Runtime.NODEJS16_X)
@@ -109,7 +110,7 @@ public class LambdaFunctionUsageRule implements AnalyzerRule {
                 if (arm64Arch.isEmpty()) {
                     ruleResult.addIssueData(new IssueData(entityType,
                             function.functionName(), IssueCode.LAMBDA_FUNCTION_ARCH_CAN_BE_ARM64));
-                } else if (NODEJS_RUNTIMES.contains(function.runtime())) {
+                } else if (NODEJS_SDK_V2_RUNTIMES.contains(function.runtime())) {
                     Map<String, String> envVariables = function.environment() != null
                             ? function.environment().variables() : new HashMap<>();
                     if (!envVariables.containsKey(AWS_NODEJS_CONNECTION_REUSE_ENABLED)

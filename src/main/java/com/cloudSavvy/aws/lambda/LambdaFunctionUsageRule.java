@@ -1,5 +1,8 @@
 package com.cloudSavvy.aws.lambda;
 
+import com.google.common.collect.ImmutableMap;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import com.cloudSavvy.aws.cloudwatch.CloudWatchAccessor;
 import com.cloudSavvy.aws.rule.RuleResult;
 import com.cloudSavvy.common.AnalyzerRule;
@@ -53,14 +56,37 @@ public class LambdaFunctionUsageRule implements AnalyzerRule {
     private static final ImmutableSet<Runtime> NODEJS_SDK_V2_RUNTIMES = ImmutableSet.<Runtime>builder()
             .add(Runtime.NODEJS12_X).add(Runtime.NODEJS14_X).add(Runtime.NODEJS16_X).build();
 
-    private static final ImmutableSet<Runtime> DEPRECATED_RUNTIMES = ImmutableSet.<Runtime>builder()
-            .add(Runtime.NODEJS12_X).add(Runtime.NODEJS14_X).add(Runtime.NODEJS16_X)
-            .add(Runtime.NODEJS18_X).add(Runtime.NODEJS20_X)
-            .add(Runtime.PYTHON3_8).add(Runtime.PYTHON3_9)
-            .add(Runtime.RUBY2_7)
-            .add(Runtime.GO1_X)
-            .add(Runtime.DOTNETCORE3_1).add(Runtime.DOTNET6)
-            .add(Runtime.JAVA8).build();
+    // https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtimes.html
+    // Names rather than the SDK's enum, which drops the oldest runtimes and lags behind the newest
+    private static final ImmutableSet<String> DEPRECATED_RUNTIMES = ImmutableSet.of(
+            "nodejs", "nodejs4.3", "nodejs4.3-edge", "nodejs6.10", "nodejs8.10", "nodejs10.x", "nodejs12.x",
+            "nodejs14.x", "nodejs16.x", "nodejs18.x", "nodejs20.x",
+            "python2.7", "python3.6", "python3.7", "python3.8", "python3.9", "python3.10",
+            "ruby2.5", "ruby2.7", "ruby3.2",
+            "dotnetcore1.0", "dotnetcore2.0", "dotnetcore2.1", "dotnetcore3.1", "dotnet5.0", "dotnet6", "dotnet8",
+            "java8", "go1.x", "provided", "provided.al2");
+
+    // Announced by AWS; each counts as deprecated from its date
+    private static final ImmutableMap<String, LocalDate> DEPRECATION_DATES = ImmutableMap.<String, LocalDate>builder()
+            .put("ruby3.3", LocalDate.of(2027, 3, 31))
+            .put("nodejs22.x", LocalDate.of(2027, 5, 30))
+            .put("python3.11", LocalDate.of(2027, 6, 30))
+            .put("java8.al2", LocalDate.of(2027, 6, 30))
+            .put("java11", LocalDate.of(2027, 6, 30))
+            .put("java17", LocalDate.of(2027, 6, 30))
+            .put("ruby3.4", LocalDate.of(2028, 3, 31))
+            .put("nodejs24.x", LocalDate.of(2028, 4, 30))
+            .put("python3.12", LocalDate.of(2028, 10, 31))
+            .build();
+
+    static boolean isDeprecated(String runtime, LocalDate today) {
+        // Container image functions have no runtime
+        if (runtime == null) {
+            return false;
+        }
+        LocalDate date = DEPRECATION_DATES.get(runtime);
+        return DEPRECATED_RUNTIMES.contains(runtime) || (date != null && !today.isBefore(date));
+    }
 
     @Override
     public AWSService getAWSService() {
@@ -122,7 +148,7 @@ public class LambdaFunctionUsageRule implements AnalyzerRule {
                 }
             }
 
-            if (DEPRECATED_RUNTIMES.contains(function.runtime())) {
+            if (isDeprecated(function.runtimeAsString(), LocalDate.now(ZoneOffset.UTC))) {
                 ruleResult.addIssueData(new IssueData(entityType,
                         function.functionName(), IssueCode.LAMBDA_RUNTIME_DEPRECATED));
             }

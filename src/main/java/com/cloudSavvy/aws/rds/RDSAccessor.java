@@ -1,5 +1,6 @@
 package com.cloudSavvy.aws.rds;
 
+import software.amazon.awssdk.services.rds.model.DBSnapshot;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.services.rds.RdsClient;
@@ -102,6 +103,20 @@ public class RDSAccessor {
                 break;
             }
         }
+        return snapshots;
+    }
+
+    public List<DBSnapshot> listManualDBSnapshots() {
+        List<DBSnapshot> snapshots = new ArrayList<>();
+        rdsClient.describeDBSnapshotsPaginator(request -> request.snapshotType("manual"))
+                .forEach(page -> snapshots.addAll(page.dbSnapshots()));
+        return snapshots;
+    }
+
+    public List<DBClusterSnapshot> listManualDBClusterSnapshots() {
+        List<DBClusterSnapshot> snapshots = new ArrayList<>();
+        rdsClient.describeDBClusterSnapshotsPaginator(request -> request.snapshotType("manual"))
+                .forEach(page -> snapshots.addAll(page.dbClusterSnapshots()));
         return snapshots;
     }
 }

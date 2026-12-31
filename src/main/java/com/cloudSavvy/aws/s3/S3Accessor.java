@@ -1,5 +1,6 @@
 package com.cloudSavvy.aws.s3;
 
+import software.amazon.awssdk.services.s3.model.MultipartUpload;
 import com.cloudSavvy.aws.common.ResourceAge;
 import com.cloudSavvy.utils.TimeUtils;
 import lombok.AllArgsConstructor;
@@ -124,5 +125,9 @@ public class S3Accessor {
             }
         }
         return false;
+    }
+
+    public List<MultipartUpload> listMultipartUploads(String bucketName) {
+        return s3Client.listMultipartUploads(request -> request.bucket(bucketName)).uploads();
     }
 }

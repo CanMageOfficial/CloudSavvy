@@ -1,5 +1,25 @@
 package com.cloudSavvy.dagger;
 
+import com.cloudSavvy.aws.ec2.EbsSnapshotRule;
+import com.cloudSavvy.aws.ec2.UnusedImageRule;
+import com.cloudSavvy.aws.ec2.VpcEndpointRule;
+import com.cloudSavvy.aws.ec2.VpnConnectionRule;
+import com.cloudSavvy.aws.ec2.TransitGatewayAttachmentRule;
+import com.cloudSavvy.aws.rds.DbSnapshotRule;
+import com.cloudSavvy.aws.s3.S3IncompleteUploadRule;
+import com.cloudSavvy.aws.opensearch.OpenSearchDomainRule;
+import com.cloudSavvy.aws.opensearch.OpenSearchCollectionRule;
+import com.cloudSavvy.aws.opensearch.OpenSearchAccessor;
+import com.cloudSavvy.aws.kms.KmsKeyRule;
+import com.cloudSavvy.aws.kms.KmsAccessor;
+import com.cloudSavvy.aws.msk.MskClusterRule;
+import com.cloudSavvy.aws.msk.MskAccessor;
+import com.cloudSavvy.aws.mq.MqBrokerRule;
+import com.cloudSavvy.aws.mq.MqAccessor;
+import com.cloudSavvy.aws.emr.EmrClusterRule;
+import com.cloudSavvy.aws.emr.EmrAccessor;
+import com.cloudSavvy.aws.dms.DmsReplicationInstanceRule;
+import com.cloudSavvy.aws.dms.DmsAccessor;
 import com.cloudSavvy.aws.appstream.AppStreamAccessor;
 import com.cloudSavvy.aws.appstream.AppStreamUsageRule;
 import com.cloudSavvy.aws.autoscaling.AutoScalingAccessor;
@@ -31,7 +51,7 @@ import com.cloudSavvy.aws.eventbridge.EventBridgeArchiveRule;
 import com.cloudSavvy.aws.fsx.FSxAccessor;
 import com.cloudSavvy.aws.fsx.FSxUsageRule;
 import com.cloudSavvy.aws.glue.GlueAccessor;
-import com.cloudSavvy.aws.glue.GlueDevEndPointRule;
+import com.cloudSavvy.aws.glue.GlueInteractiveSessionRule;
 import com.cloudSavvy.aws.kinesis.KinesisAccessor;
 import com.cloudSavvy.aws.kinesis.KinesisDataStreamRule;
 import com.cloudSavvy.aws.kinesis.KinesisStudioNotebookRule;
@@ -225,6 +245,7 @@ public class AWSAnalyzerModule {
         rules.add(new S3BucketUsageRule(cloudWatchAccessor));
         rules.add(new S3BucketMonitoringRule(s3Accessor));
         rules.add(new S3BucketRetentionRule(s3Accessor));
+        rules.add(new S3IncompleteUploadRule(s3Accessor));
         return rules;
     }
 
@@ -320,6 +341,7 @@ public class AWSAnalyzerModule {
         rules.add(new DBClusterRule(rdsAccessor, cloudWatchAccessor));
         rules.add(new DBInstanceRule(rdsAccessor, cloudWatchAccessor));
         rules.add(new DBProxyRule(rdsAccessor, cloudWatchAccessor));
+        rules.add(new DbSnapshotRule(rdsAccessor));
         return rules;
     }
 
@@ -487,7 +509,7 @@ public class AWSAnalyzerModule {
     @Named(GLUE_RULES)
     public List<AnalyzerRule> provideGlueAnalyzerRules(GlueAccessor glueAccessor) {
         List<AnalyzerRule> rules = new ArrayList<>();
-        rules.add(new GlueDevEndPointRule(glueAccessor));
+        rules.add(new GlueInteractiveSessionRule(glueAccessor));
         return rules;
     }
 
@@ -589,6 +611,8 @@ public class AWSAnalyzerModule {
         List<AnalyzerRule> rules = new ArrayList<>();
         rules.add(new InstanceRule(ec2Accessor, cloudWatchAccessor));
         rules.add(new VolumeRule(ec2Accessor));
+        rules.add(new EbsSnapshotRule(ec2Accessor));
+        rules.add(new UnusedImageRule(ec2Accessor));
         return rules;
     }
 
@@ -629,6 +653,9 @@ public class AWSAnalyzerModule {
         List<AnalyzerRule> rules = new ArrayList<>();
         rules.add(new ElasticIpAddressRule(ec2Accessor));
         rules.add(new NatGatewayRule(ec2Accessor, cloudWatchAccessor));
+        rules.add(new VpcEndpointRule(ec2Accessor, cloudWatchAccessor));
+        rules.add(new VpnConnectionRule(ec2Accessor, cloudWatchAccessor));
+        rules.add(new TransitGatewayAttachmentRule(ec2Accessor, cloudWatchAccessor));
         return rules;
     }
 
@@ -812,5 +839,108 @@ public class AWSAnalyzerModule {
         List<AnalyzerRule> rules = new ArrayList<>();
         rules.add(new BedrockProvisionedThroughputRule(bedrockAccessor, cloudWatchAccessor));
         return rules;
+    }
+
+    @Provides
+    @Singleton
+    @Named("OPENSEARCH_RULES")
+    public List<AnalyzerRule> provideOpenSearchAnalyzerRules(final OpenSearchAccessor openSearchAccessor, CloudWatchAccessor cloudWatchAccessor) {
+        List<AnalyzerRule> rules = new ArrayList<>();
+        rules.add(new OpenSearchDomainRule(openSearchAccessor, cloudWatchAccessor));
+        rules.add(new OpenSearchCollectionRule(openSearchAccessor, cloudWatchAccessor));
+        return rules;
+    }
+
+    @Provides
+    @Singleton
+    @IntoSet
+    public AWSAnalyzer provideOpenSearchAnalyzer(final @Named("OPENSEARCH_RULES") List<AnalyzerRule> rules,
+                                           final RunContext runContext) {
+        return new AWSAnalyzer(rules, runContext, AWSService.OpenSearch);
+    }
+
+    @Provides
+    @Singleton
+    @Named("KMS_RULES")
+    public List<AnalyzerRule> provideKMSAnalyzerRules(final KmsAccessor kmsAccessor) {
+        List<AnalyzerRule> rules = new ArrayList<>();
+        rules.add(new KmsKeyRule(kmsAccessor));
+        return rules;
+    }
+
+    @Provides
+    @Singleton
+    @IntoSet
+    public AWSAnalyzer provideKMSAnalyzer(final @Named("KMS_RULES") List<AnalyzerRule> rules,
+                                           final RunContext runContext) {
+        return new AWSAnalyzer(rules, runContext, AWSService.KMS);
+    }
+
+    @Provides
+    @Singleton
+    @Named("MSK_RULES")
+    public List<AnalyzerRule> provideMSKAnalyzerRules(final MskAccessor mskAccessor, CloudWatchAccessor cloudWatchAccessor) {
+        List<AnalyzerRule> rules = new ArrayList<>();
+        rules.add(new MskClusterRule(mskAccessor, cloudWatchAccessor));
+        return rules;
+    }
+
+    @Provides
+    @Singleton
+    @IntoSet
+    public AWSAnalyzer provideMSKAnalyzer(final @Named("MSK_RULES") List<AnalyzerRule> rules,
+                                           final RunContext runContext) {
+        return new AWSAnalyzer(rules, runContext, AWSService.MSK);
+    }
+
+    @Provides
+    @Singleton
+    @Named("MQ_RULES")
+    public List<AnalyzerRule> provideMQAnalyzerRules(final MqAccessor mqAccessor, CloudWatchAccessor cloudWatchAccessor) {
+        List<AnalyzerRule> rules = new ArrayList<>();
+        rules.add(new MqBrokerRule(mqAccessor, cloudWatchAccessor));
+        return rules;
+    }
+
+    @Provides
+    @Singleton
+    @IntoSet
+    public AWSAnalyzer provideMQAnalyzer(final @Named("MQ_RULES") List<AnalyzerRule> rules,
+                                           final RunContext runContext) {
+        return new AWSAnalyzer(rules, runContext, AWSService.MQ);
+    }
+
+    @Provides
+    @Singleton
+    @Named("EMR_RULES")
+    public List<AnalyzerRule> provideEMRAnalyzerRules(final EmrAccessor emrAccessor, CloudWatchAccessor cloudWatchAccessor) {
+        List<AnalyzerRule> rules = new ArrayList<>();
+        rules.add(new EmrClusterRule(emrAccessor, cloudWatchAccessor));
+        return rules;
+    }
+
+    @Provides
+    @Singleton
+    @IntoSet
+    public AWSAnalyzer provideEMRAnalyzer(final @Named("EMR_RULES") List<AnalyzerRule> rules,
+                                           final RunContext runContext) {
+        return new AWSAnalyzer(rules, runContext, AWSService.EMR);
+    }
+
+    @Provides
+    @Singleton
+    @Named("DMS_RULES")
+    public List<AnalyzerRule> provideDMSAnalyzerRules(final DmsAccessor dmsAccessor) {
+        List<AnalyzerRule> rules = new ArrayList<>();
+        rules.add(new DmsReplicationInstanceRule(dmsAccessor));
+        return rules;
+    }
+
+    @Provides
+    @Singleton
+    @IntoSet
+    public AWSAnalyzer provideDMSAnalyzer(final @Named("DMS_RULES") List<AnalyzerRule> rules,
+                                           final RunContext runContext) {
+        return new AWSAnalyzer(rules, runContext, AWSService.DMS);
     }
 }

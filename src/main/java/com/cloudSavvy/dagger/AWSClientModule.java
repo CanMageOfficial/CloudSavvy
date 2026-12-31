@@ -1,5 +1,12 @@
 package com.cloudSavvy.dagger;
 
+import software.amazon.awssdk.services.opensearch.OpenSearchClient;
+import software.amazon.awssdk.services.opensearchserverless.OpenSearchServerlessClient;
+import software.amazon.awssdk.services.kms.KmsClient;
+import software.amazon.awssdk.services.kafka.KafkaClient;
+import software.amazon.awssdk.services.mq.MqClient;
+import software.amazon.awssdk.services.emr.EmrClient;
+import software.amazon.awssdk.services.databasemigration.DatabaseMigrationClient;
 import com.cloudSavvy.common.run.RunMetadata;
 import dagger.Module;
 import dagger.Provides;
@@ -445,5 +452,75 @@ public class AWSClientModule {
     @Singleton
     public Region provideRegion(final RunMetadata runMetadata) {
         return runMetadata.getRegion();
+    }
+
+    @Provides
+    @Singleton
+    public OpenSearchClient provideOpenSearchClient(final AwsCredentialsProvider credentialsProvider,
+                                                    final Region region) {
+        return OpenSearchClient.builder()
+                .credentialsProvider(credentialsProvider)
+                .region(region)
+                .build();
+    }
+
+    @Provides
+    @Singleton
+    public OpenSearchServerlessClient provideOpenSearchServerlessClient(final AwsCredentialsProvider credentialsProvider,
+                                                                        final Region region) {
+        return OpenSearchServerlessClient.builder()
+                .credentialsProvider(credentialsProvider)
+                .region(region)
+                .build();
+    }
+
+    @Provides
+    @Singleton
+    public KmsClient provideKmsClient(final AwsCredentialsProvider credentialsProvider,
+                                      final Region region) {
+        return KmsClient.builder()
+                .credentialsProvider(credentialsProvider)
+                .region(region)
+                .build();
+    }
+
+    @Provides
+    @Singleton
+    public KafkaClient provideKafkaClient(final AwsCredentialsProvider credentialsProvider,
+                                          final Region region) {
+        return KafkaClient.builder()
+                .credentialsProvider(credentialsProvider)
+                .region(region)
+                .build();
+    }
+
+    @Provides
+    @Singleton
+    public MqClient provideMqClient(final AwsCredentialsProvider credentialsProvider,
+                                    final Region region) {
+        return MqClient.builder()
+                .credentialsProvider(credentialsProvider)
+                .region(region)
+                .build();
+    }
+
+    @Provides
+    @Singleton
+    public EmrClient provideEmrClient(final AwsCredentialsProvider credentialsProvider,
+                                      final Region region) {
+        return EmrClient.builder()
+                .credentialsProvider(credentialsProvider)
+                .region(region)
+                .build();
+    }
+
+    @Provides
+    @Singleton
+    public DatabaseMigrationClient provideDatabaseMigrationClient(final AwsCredentialsProvider credentialsProvider,
+                                                                  final Region region) {
+        return DatabaseMigrationClient.builder()
+                .credentialsProvider(credentialsProvider)
+                .region(region)
+                .build();
     }
 }

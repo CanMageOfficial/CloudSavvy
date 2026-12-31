@@ -15,8 +15,8 @@ application {
 }
 
 dependencies {
-    implementation platform('software.amazon.awssdk:bom:2.42.41')
-    implementation 'software.amazon.awssdk:apigateway:2.42.41'
+    implementation platform('software.amazon.awssdk:bom:2.61.10')
+    implementation 'software.amazon.awssdk:apigateway:2.61.10'
     implementation 'software.amazon.awssdk:apigatewayv2'
     implementation 'software.amazon.awssdk:applicationautoscaling'
     implementation 'software.amazon.awssdk:appstream'
@@ -37,6 +37,13 @@ dependencies {
     implementation 'software.amazon.awssdk:eventbridge'
     implementation 'software.amazon.awssdk:fsx'
     implementation 'software.amazon.awssdk:glue'
+    implementation 'software.amazon.awssdk:opensearch'
+    implementation 'software.amazon.awssdk:opensearchserverless'
+    implementation 'software.amazon.awssdk:kms'
+    implementation 'software.amazon.awssdk:kafka'
+    implementation 'software.amazon.awssdk:mq'
+    implementation 'software.amazon.awssdk:emr'
+    implementation 'software.amazon.awssdk:databasemigration'
     implementation 'software.amazon.awssdk:kinesis'
     implementation 'software.amazon.awssdk:kinesisanalyticsv2'
     implementation 'software.amazon.awssdk:lambda'
@@ -139,11 +146,75 @@ def obfuscate = tasks.register('obfuscate') {
     }
 }
 
+// The AWS SDK service jars hold the code of every operation of every service, and the application uses a few of
+// each. ProGuard removes the unused part of those jars. Nothing else is shrunk, renamed or optimized.
+configurations {
+    proguardTool
+}
+
+dependencies {
+    proguardTool 'com.guardsquare:proguard-base:7.10.0'
+}
+
+def isSdkServiceJar = { File file ->
+    file.name.endsWith('.jar') && new java.util.zip.ZipFile(file).withCloseable { zip ->
+        zip.entries().any { it.name.startsWith('software/amazon/awssdk/services/') && it.name.endsWith('.class') }
+    }
+}
+def runtimeJars = configurations.runtimeClasspath
+def serviceJars = runtimeJars.filter(isSdkServiceJar)
+def otherJars = runtimeJars.filter { !isSdkServiceJar(it) }
+
+def shrinkSdk = tasks.register('shrinkSdk', JavaExec) {
+    def outputDir = layout.buildDirectory.dir('shrunk')
+    def configFile = layout.buildDirectory.file('proguard.pro')
+    def appJar = tasks.named('jar').flatMap { it.archiveFile }
+    def javaHome = System.getProperty('java.home')
+    def services = serviceJars
+    def others = otherJars
+
+    inputs.files(appJar, services, others)
+    outputs.dir(outputDir)
+    classpath = configurations.proguardTool
+    mainClass = 'proguard.ProGuard'
+    args '@' + configFile.get().asFile.absolutePath
+
+    doFirst {
+        def out = outputDir.get().asFile
+        out.deleteDir()
+        out.mkdirs()
+        def quote = { "'" + it + "'" }
+        def lines = ["-injars ${quote(appJar.get().asFile)}", "-outjars ${quote(new File(out.parentFile, 'app-unused.jar'))}"]
+        services.files.each {
+            lines << "-injars ${quote(it)}(!META-INF/**)"
+            lines << "-outjars ${quote(new File(out, it.name))}"
+        }
+        others.files.each { lines << "-libraryjars ${quote(it)}" }
+        new File(javaHome, 'jmods').listFiles().findAll { it.name.startsWith('java.') }.each {
+            lines << "-libraryjars ${quote(it)}(!**.jar;!module-info.class)"
+        }
+        lines += [
+                '-dontobfuscate',
+                '-dontoptimize',
+                '-dontwarn',
+                '-dontnote',
+                '-keepattributes *',
+                '-keep class com.cloudSavvy.** { *; }',
+                // Loaded by name at run time, so no code refers to them
+                '-keep class * implements software.amazon.awssdk.core.interceptor.ExecutionInterceptor { *; }',
+                '-keep class software.amazon.awssdk.services.sts.** { *; }',
+                '-keepclassmembers enum * { public static **[] values(); public static ** valueOf(java.lang.String); }'
+        ]
+        configFile.get().asFile.text = lines.join('\n')
+    }
+}
+
 task buildZip(type: Zip) {
     //dependsOn obfuscate
     from processResources
     into('lib') {
         from jar
-        from configurations.runtimeClasspath
+        from otherJars
+        from shrinkSdk
     }
 }

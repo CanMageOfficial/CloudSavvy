@@ -1,5 +1,14 @@
 package com.cloudSavvy.aws.ec2;
 
+import software.amazon.awssdk.services.ec2.model.Snapshot;
+import software.amazon.awssdk.services.ec2.model.Image;
+import software.amazon.awssdk.services.ec2.model.VpcEndpoint;
+import software.amazon.awssdk.services.ec2.model.VpcEndpointType;
+import software.amazon.awssdk.services.ec2.model.VpnConnection;
+import software.amazon.awssdk.services.ec2.model.TransitGatewayAttachment;
+import java.util.Set;
+import java.util.HashSet;
+import java.util.stream.Collectors;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.services.ec2.Ec2Client;
@@ -95,5 +104,54 @@ public class EC2Accessor {
             idToStatusMap.put(item.volumeId(), item);
         }
         return idToStatusMap;
+    }
+
+    public List<Snapshot> listOwnSnapshots() {
+        List<Snapshot> snapshots = new ArrayList<>();
+        ec2Client.describeSnapshotsPaginator(request -> request.ownerIds("self"))
+                .forEach(page -> snapshots.addAll(page.snapshots()));
+        return snapshots;
+    }
+
+    public List<Image> listOwnImages() {
+        List<Image> images = new ArrayList<>();
+        ec2Client.describeImagesPaginator(request -> request.owners("self"))
+                .forEach(page -> images.addAll(page.images()));
+        return images;
+    }
+
+    public Set<String> listLaunchTemplateImageIds() {
+        Set<String> imageIds = new HashSet<>();
+        ec2Client.describeLaunchTemplateVersionsPaginator(request -> request.versions("$Latest", "$Default"))
+                .forEach(page -> page.launchTemplateVersions().forEach(version -> {
+                    if (version.launchTemplateData().imageId() != null) {
+                        imageIds.add(version.launchTemplateData().imageId());
+                    }
+                }));
+        return imageIds;
+    }
+
+    public List<VpcEndpoint> listInterfaceEndpoints() {
+        List<VpcEndpoint> endpoints = new ArrayList<>();
+        ec2Client.describeVpcEndpointsPaginator(request -> { })
+                .forEach(page -> page.vpcEndpoints().stream()
+                        .filter(endpoint -> endpoint.vpcEndpointType() == VpcEndpointType.INTERFACE)
+                        .forEach(endpoints::add));
+        return endpoints;
+    }
+
+    public List<VpnConnection> listVpnConnections() {
+        return ec2Client.describeVpnConnections().vpnConnections().stream()
+                .filter(connection -> "available".equals(connection.stateAsString()))
+                .collect(Collectors.toList());
+    }
+
+    public List<TransitGatewayAttachment> listTransitGatewayAttachments() {
+        List<TransitGatewayAttachment> attachments = new ArrayList<>();
+        ec2Client.describeTransitGatewayAttachmentsPaginator(request -> { })
+                .forEach(page -> page.transitGatewayAttachments().stream()
+                        .filter(attachment -> "available".equals(attachment.stateAsString()))
+                        .forEach(attachments::add));
+        return attachments;
     }
 }

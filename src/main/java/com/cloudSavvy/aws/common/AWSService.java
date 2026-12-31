@@ -33,7 +33,13 @@ public enum AWSService {
     CloudFormation("AWS CloudFormation"),
     ACM("AWS Certificate Manager"),
     StepFunctions("AWS Step Functions"),
-    Bedrock("Amazon Bedrock");
+    Bedrock("Amazon Bedrock"),
+    OpenSearch("Amazon OpenSearch"),
+    KMS("AWS KMS"),
+    MSK("Amazon MSK"),
+    MQ("Amazon MQ"),
+    EMR("Amazon EMR"),
+    DMS("AWS DMS");
 
     private final String text;
 

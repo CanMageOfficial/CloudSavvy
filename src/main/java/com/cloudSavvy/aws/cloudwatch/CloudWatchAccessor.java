@@ -250,4 +250,35 @@ public class CloudWatchAccessor {
                 .metricStat(metricStat)
                 .id(metricId).build();
     }
+
+    /**
+     * Daily values, over the last two weeks, of every metric that matches the dimension filters. SEARCH finds the
+     * metrics itself, so dimensions that are not filtered on (broker, topic, service name) need not be known.
+     */
+    public List<Double> searchDailyValues(String namespace, List<String> dimensionNames, String metricName,
+                                          Map<String, String> filters, String statistic) {
+        StringBuilder search = new StringBuilder("{").append(namespace);
+        dimensionNames.forEach(name -> search.append(",\"").append(name).append('"'));
+        search.append("} MetricName=\"").append(metricName).append('"');
+        filters.forEach((name, value) ->
+                search.append(" \"").append(name).append("\"=\"").append(value).append('"'));
+        String expression = String.format("SEARCH('%s', '%s', %d)", search, statistic,
+                MetricConstants.SECONDS_IN_DAY);
+
+        GetMetricDataRequest request = GetMetricDataRequest.builder()
+                .metricDataQueries(MetricDataQuery.builder().id("search").expression(expression).build())
+                .startTime(Instant.now().minusSeconds(MetricConstants.SECONDS_IN_TWO_WEEKS))
+                .endTime(Instant.now())
+                .build();
+
+        List<Double> values = new ArrayList<>();
+        for (MetricDataResult result : cloudWatchClient.getMetricDataPaginator(request).metricDataResults()) {
+            // A failed search must not look like a resource without traffic
+            if (result.statusCode() != StatusCode.COMPLETE && result.statusCode() != StatusCode.PARTIAL_DATA) {
+                throw new IllegalStateException("Metric search failed: " + expression);
+            }
+            values.addAll(result.values());
+        }
+        return values;
+    }
 }

@@ -1,5 +1,18 @@
 package com.cloudSavvy.dagger;
 
+import com.cloudSavvy.aws.opensearch.OpenSearchAccessor;
+import com.cloudSavvy.aws.kms.KmsAccessor;
+import com.cloudSavvy.aws.msk.MskAccessor;
+import com.cloudSavvy.aws.mq.MqAccessor;
+import com.cloudSavvy.aws.emr.EmrAccessor;
+import com.cloudSavvy.aws.dms.DmsAccessor;
+import software.amazon.awssdk.services.opensearch.OpenSearchClient;
+import software.amazon.awssdk.services.opensearchserverless.OpenSearchServerlessClient;
+import software.amazon.awssdk.services.kms.KmsClient;
+import software.amazon.awssdk.services.kafka.KafkaClient;
+import software.amazon.awssdk.services.mq.MqClient;
+import software.amazon.awssdk.services.emr.EmrClient;
+import software.amazon.awssdk.services.databasemigration.DatabaseMigrationClient;
 import com.cloudSavvy.aws.appstream.AppStreamAccessor;
 import com.cloudSavvy.aws.autoscaling.AutoScalingAccessor;
 import com.cloudSavvy.aws.cloudfront.CloudFrontAccessor;
@@ -302,5 +315,41 @@ public class AWSAccessorModule {
     @Singleton
     public BedrockAccessor provideBedrockAccessor(final BedrockClient bedrockClient) {
         return new BedrockAccessor(bedrockClient);
+    }
+
+    @Provides
+    @Singleton
+    public OpenSearchAccessor provideOpenSearchAccessor(final OpenSearchClient openSearchClient, final OpenSearchServerlessClient openSearchServerlessClient) {
+        return new OpenSearchAccessor(openSearchClient, openSearchServerlessClient);
+    }
+
+    @Provides
+    @Singleton
+    public KmsAccessor provideKmsAccessor(final KmsClient kmsClient) {
+        return new KmsAccessor(kmsClient);
+    }
+
+    @Provides
+    @Singleton
+    public MskAccessor provideMskAccessor(final KafkaClient kafkaClient) {
+        return new MskAccessor(kafkaClient);
+    }
+
+    @Provides
+    @Singleton
+    public MqAccessor provideMqAccessor(final MqClient mqClient) {
+        return new MqAccessor(mqClient);
+    }
+
+    @Provides
+    @Singleton
+    public EmrAccessor provideEmrAccessor(final EmrClient emrClient) {
+        return new EmrAccessor(emrClient);
+    }
+
+    @Provides
+    @Singleton
+    public DmsAccessor provideDmsAccessor(final DatabaseMigrationClient databaseMigrationClient) {
+        return new DmsAccessor(databaseMigrationClient);
     }
 }

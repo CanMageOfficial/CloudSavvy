@@ -12,6 +12,9 @@ import lombok.AllArgsConstructor;
 
 @AllArgsConstructor
 public class S3OldVersionRule implements AnalyzerRule {
+    // Less than 100 MB costs too little to be worth a finding
+    private static final long MIN_OLD_VERSION_BYTES = 100L << 20;
+
     private final S3Accessor s3Accessor;
 
     private final EntityType entityType = EntityType.S3_BUCKET;
@@ -31,7 +34,7 @@ public class S3OldVersionRule implements AnalyzerRule {
 
         buckets.parallelStream()
                 .filter(bucket -> s3Accessor.isVersioned(bucket) && !s3Accessor.expiresOldVersions(bucket)
-                        && s3Accessor.hasOldVersions(bucket))
+                        && s3Accessor.oldVersionBytes(bucket) >= MIN_OLD_VERSION_BYTES)
                 .forEach(bucket -> ruleResult.addIssueData(new IssueData(entityType, bucket,
                         IssueCode.S3_BUCKET_KEEPS_OLD_VERSIONS)));
 

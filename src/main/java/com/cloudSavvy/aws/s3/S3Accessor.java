@@ -4,6 +4,7 @@ import software.amazon.awssdk.services.s3.model.ExpirationStatus;
 import software.amazon.awssdk.services.s3.model.MultipartUpload;
 import com.cloudSavvy.aws.common.ResourceAge;
 import com.cloudSavvy.utils.TimeUtils;
+import software.amazon.awssdk.services.s3.model.ObjectVersion;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.regions.Region;
@@ -137,11 +138,14 @@ public class S3Accessor {
         return s3Client.getBucketVersioning(request -> request.bucket(bucketName)).status() != null;
     }
 
-    // Looks at the first 10,000 versions, so that a large bucket without old ones does not take up the whole run
-    public boolean hasOldVersions(String bucketName) {
+    // Adds up the first 10,000 versions at most, so that a large bucket does not take up the whole run
+    public long oldVersionBytes(String bucketName) {
         return s3Client.listObjectVersionsPaginator(request -> request.bucket(bucketName)).stream()
                 .limit(10)
-                .anyMatch(page -> page.versions().stream().anyMatch(version -> !version.isLatest()));
+                .flatMap(page -> page.versions().stream())
+                .filter(version -> !version.isLatest())
+                .mapToLong(ObjectVersion::size)
+                .sum();
     }
 
     public boolean expiresOldVersions(String bucketName) {

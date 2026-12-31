@@ -112,7 +112,7 @@ public enum IssueCode {
     SNS_TOPIC_HAS_NO_SUBSCRIPTIONS("SNS Topic Has No Confirmed Subscriptions"),
     SQS_QUEUE_HAS_MESSAGES_IN_DLQ("SQS Dead Letter Queue Has Messages", IssueSeverity.HIGH),
     SQS_QUEUE_HAS_STUCK_MESSAGES("SQS Queue Has Messages But No Consumers", IssueSeverity.HIGH),
-    ECR_REPOSITORY_NOT_USED("ECR Repository Has Not Been Pushed To Recently", IssueSeverity.LOW),
+    ECR_REPOSITORY_NOT_USED("ECR Repository Has Not Been Used Recently", IssueSeverity.LOW),
     CLOUDFORMATION_STACK_IN_FAILED_STATE("CloudFormation Stack Is In Failed State", IssueSeverity.HIGH),
     CLOUDFORMATION_STACK_IN_ROLLBACK_COMPLETE("CloudFormation Stack Is In Rollback Complete State"),
     ACM_CERTIFICATE_EXPIRING_SOON("ACM Certificate Is Expiring Within 30 Days", IssueSeverity.HIGH),

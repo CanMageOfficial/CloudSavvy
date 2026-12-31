@@ -4,7 +4,6 @@ import software.amazon.awssdk.services.ecr.model.LifecyclePolicyNotFoundExceptio
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.services.ecr.EcrClient;
-import software.amazon.awssdk.services.ecr.model.DescribeImagesRequest;
 import software.amazon.awssdk.services.ecr.model.DescribeRepositoriesResponse;
 import software.amazon.awssdk.services.ecr.model.ImageDetail;
 import software.amazon.awssdk.services.ecr.model.Repository;
@@ -29,13 +28,6 @@ public class EcrAccessor {
             }
         }
         return repositories;
-    }
-
-    public List<ImageDetail> listImages(String repositoryName) {
-        return ecrClient.describeImages(DescribeImagesRequest.builder()
-                .repositoryName(repositoryName)
-                .maxResults(1)
-                .build()).imageDetails();
     }
 
     public boolean hasLifecyclePolicy(String repositoryName) {

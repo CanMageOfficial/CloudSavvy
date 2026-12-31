@@ -1,5 +1,6 @@
 package com.cloudSavvy.dagger;
 
+import software.amazon.awssdk.core.retry.RetryMode;
 import software.amazon.awssdk.services.opensearch.OpenSearchClient;
 import software.amazon.awssdk.services.opensearchserverless.OpenSearchServerlessClient;
 import software.amazon.awssdk.services.kms.KmsClient;
@@ -113,9 +114,11 @@ public class AWSClientModule {
     @Singleton
     public LambdaClient provideLambdaClient(final AwsCredentialsProvider credentialsProvider,
                                             final Region region) {
+        // Adaptive retries slow down when Lambda throttles, instead of giving up on the region
         return LambdaClient.builder()
                 .credentialsProvider(credentialsProvider)
                 .region(region)
+                .overrideConfiguration(config -> config.retryStrategy(RetryMode.ADAPTIVE_V2))
                 .build();
     }
 

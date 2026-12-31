@@ -19,7 +19,9 @@ import software.amazon.awssdk.services.ecr.model.Repository;
 import software.amazon.awssdk.utils.CollectionUtils;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Slf4j
 @AllArgsConstructor
@@ -56,15 +58,13 @@ public class EcrRepositoryRule implements AnalyzerRule {
                 continue;
             }
             try {
-                List<ImageDetail> images = ecrAccessor.listImages(repo.repositoryName());
-                if (CollectionUtils.isNullOrEmpty(images)) {
-                    ruleResult.addIssueData(new IssueData(entityType, repo.repositoryName(),
-                            IssueCode.ECR_REPOSITORY_NOT_USED));
-                    continue;
-                }
-                ImageDetail latest = images.get(0);
-                if (latest.imagePushedAt() != null &&
-                        TimeUtils.getElapsedTimeInDays(latest.imagePushedAt()) > ResourceAge.THREE_MONTHS) {
+                List<ImageDetail> images = ecrAccessor.listAllImages(repo.repositoryName());
+                // In use when any image was pushed or pulled lately; old images that are still pulled count
+                boolean active = images.stream()
+                        .flatMap(image -> Stream.of(image.imagePushedAt(), image.lastRecordedPullTime()))
+                        .filter(Objects::nonNull)
+                        .anyMatch(time -> TimeUtils.getElapsedTimeInDays(time) <= ResourceAge.THREE_MONTHS);
+                if (!active) {
                     ruleResult.addIssueData(new IssueData(entityType, repo.repositoryName(),
                             IssueCode.ECR_REPOSITORY_NOT_USED));
                 }

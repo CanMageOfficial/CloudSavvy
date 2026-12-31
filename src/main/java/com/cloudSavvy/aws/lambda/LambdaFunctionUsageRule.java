@@ -81,7 +81,8 @@ public class LambdaFunctionUsageRule implements AnalyzerRule {
                 .collect(Collectors.toList());
 
         List<String> provisionedFunctions = Collections.synchronizedList(new ArrayList<>());
-        functions.parallelStream().forEach(functionConfig -> {
+        // One call per function, so not in parallel: Lambda throttles these quickly
+        functions.forEach(functionConfig -> {
                     List<ProvisionedConcurrencyConfigListItem> provisionConfigs =
                             lambdaAccessor.listProvisionedConcurrencyConfigs(functionConfig.functionName());
                     if (!provisionConfigs.isEmpty()) {
